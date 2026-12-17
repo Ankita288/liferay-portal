@@ -105,6 +105,7 @@ import java.io.Serializable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -744,7 +745,7 @@ public class SitePageResourceImpl
 				layout.getPlid(), pageSettings.getPriority());
 		}
 
-		return layout;
+		return _updatePublishDate(layout, sitePage);
 	}
 
 	private Layout _fetchOrUpdateLayout(
@@ -1409,11 +1410,26 @@ public class SitePageResourceImpl
 			priority = pageSettings.getPriority();
 		}
 
-		if (layout.getPriority() == priority) {
+		if (layout.getPriority() != priority) {
+			layout = _layoutService.updatePriority(layout.getPlid(), priority);
+		}
+
+		return _updatePublishDate(layout, sitePage);
+	}
+
+	private Layout _updatePublishDate(Layout layout, SitePage sitePage) {
+		Date datePublished = sitePage.getDatePublished();
+
+		if ((datePublished == null) ||
+			Objects.equals(datePublished, layout.getPublishDate())) {
+
 			return layout;
 		}
 
-		return _layoutService.updatePriority(layout.getPlid(), priority);
+		layout.setModifiedDate(layout.getModifiedDate());
+		layout.setPublishDate(datePublished);
+
+		return _layoutLocalService.updateLayout(layout);
 	}
 
 	private void _updateSEOEntry(
