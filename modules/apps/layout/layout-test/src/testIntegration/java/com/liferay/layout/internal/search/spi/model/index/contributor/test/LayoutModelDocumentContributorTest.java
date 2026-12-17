@@ -64,6 +64,7 @@ import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.ScopeUtil;
+import com.liferay.portal.kernel.util.Time;
 import com.liferay.portal.kernel.util.TreeMapBuilder;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
@@ -85,6 +86,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -227,11 +229,12 @@ public class LayoutModelDocumentContributorTest {
 	}
 
 	@Test
-	@TestInfo({"LPD-22568", "LPD-115999"})
+	@TestInfo({"LPD-22568", "LPD-115999", "LPD-122442"})
 	public void testReindexPublishedLayout() throws Exception {
 		_testReindexPublishedLayout(null);
 		_testReindexPublishedLayoutWithCaptcha();
 		_testReindexPublishedLayoutWithLayoutSetThemeNotAvailable();
+		_testReindexPublishedLayoutWithPublishDate();
 		_testReindexPublishedLayoutWithSpecificThemeAndLayoutSetThemeNotAvailable();
 		_testReindexPublishedLayoutWithThemeNotAvailable();
 	}
@@ -940,6 +943,27 @@ public class LayoutModelDocumentContributorTest {
 				layoutSet.getGroupId(), layoutSet.isPrivateLayout(), themeId,
 				layoutSet.getColorSchemeId(), layoutSet.getCss());
 		}
+	}
+
+	private void _testReindexPublishedLayoutWithPublishDate() throws Exception {
+		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
+
+		ContentLayoutTestUtil.publishLayout(layout.fetchDraftLayout(), layout);
+
+		layout = _layoutLocalService.getLayout(layout.getPlid());
+
+		Date publishDate = new Date(System.currentTimeMillis() - Time.YEAR);
+
+		layout.setPublishDate(publishDate);
+
+		layout = _layoutLocalService.updateLayout(layout);
+
+		Document document = _layoutIndexerFixture.searchOnlyOne(
+			layout.getName(_locale), _locale);
+
+		Assert.assertEquals(
+			String.valueOf(publishDate.getTime()),
+			document.get(Field.getSortableFieldName(Field.PUBLISH_DATE)));
 	}
 
 	private void _testReindexPublishedLayoutWithSpecificThemeAndLayoutSetThemeNotAvailable()
